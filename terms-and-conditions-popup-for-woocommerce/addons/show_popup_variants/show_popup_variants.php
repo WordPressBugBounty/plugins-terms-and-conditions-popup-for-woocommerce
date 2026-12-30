@@ -8,12 +8,7 @@ class BeRocket_terms_show_popup_variants_addon extends BeRocket_framework_addon_
         return array_merge($data, array(
             'addon_name'    => __('Popup Show Variants', 'terms-and-conditions-popup-for-woocommerce'),
             'image'         => plugins_url('/popup-variants.png', __FILE__),
-            'tooltip'       => __('Additional variant of showing popup: 
-            <ol style="text-align:left;">
-                <li>Open popup on page load</li>
-                <li>Open popup after scrolling by some amount of px</li>
-                <li>Open popup after scrolling to some block on checkout</li>
-            </ol>', 'terms-and-conditions-popup-for-woocommerce')
+            'tooltip'       => esc_html__( 'Open the popup when checkout loads, with an optional delay. You can also open it when the shopper scrolls past a set distance or when a selected checkout element comes into view.', 'terms-and-conditions-popup-for-woocommerce' )
         ));
     }
 }

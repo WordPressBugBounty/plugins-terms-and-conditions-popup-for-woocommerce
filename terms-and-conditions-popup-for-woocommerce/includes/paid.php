@@ -1,7 +1,7 @@
 <?php
 class BeRocket_terms_cond_popup_Paid extends BeRocket_plugin_variations {
     public $plugin_name = 'terms_cond_popup';
-    public $version_number = 15;
+    public $version_number = 0;
     public function __construct() {
         $this->info = array(
             'id'          => 13,

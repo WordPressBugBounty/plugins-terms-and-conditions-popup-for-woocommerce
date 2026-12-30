@@ -31,9 +31,26 @@ class BeRocket_terms_cond_popup_lib extends BeRocket_custom_post_class {
             'condition_product_in_cart',
         ));
     }
+    public function admin_enqueue_scripts() {
+        parent::admin_enqueue_scripts();
+        $screen = get_current_screen();
+        if ( $screen && $screen->base === 'post' && $screen->post_type === $this->post_name ) {
+            $plugin = BeRocket_terms_cond_popup::getInstance();
+            if ( is_callable( array( $plugin, 'enqueue_settings_ui_style' ) ) ) {
+                $plugin->enqueue_settings_ui_style();
+            }
+        }
+    }
+
+    private function settings_ui_version() {
+        $plugin = BeRocket_terms_cond_popup::getInstance();
+        return is_callable( array( $plugin, 'settings_ui_version' ) ) ? $plugin->settings_ui_version() : 1;
+    }
+
     public function conditions($post) {
         $options = $this->get_option( $post->ID );
-        echo $this->conditions->build($options['data']);
+        $conditions = $options['data'] ?? array();
+        echo $this->conditions->build( $conditions, array( 'ui_version' => $this->settings_ui_version() ) );
     }
     public function meta_box_shortcode($post) {
         global $pagenow;
@@ -47,9 +64,12 @@ class BeRocket_terms_cond_popup_lib extends BeRocket_custom_post_class {
         include splash_popup_TEMPLATE_PATH . "filters_information.php";
     }
     public function settings($post) {
+        global $pagenow;
+        $settings_url = 'post.php' === $pagenow && ! empty( $post->ID )
+            ? admin_url( 'post.php?post=' . absint( $post->ID ) . '&action=edit' )
+            : admin_url( 'post-new.php?post_type=' . sanitize_key( $this->post_name ) );
         $options = $this->get_option( $post->ID );
         $BeRocket_terms_cond_popup = BeRocket_terms_cond_popup::getInstance();
-        $settings = $BeRocket_terms_cond_popup->get_option();
         $pages = get_all_page_ids();
         $pages_option = array(array('value' => '', 'text' => __('Default', 'terms-and-conditions-popup-for-woocommerce')));
         foreach($pages as $page) {
@@ -75,7 +95,10 @@ class BeRocket_terms_cond_popup_lib extends BeRocket_custom_post_class {
             ),
             array(
                 'name_for_filters' => $this->hook_name,
+                'settings_url' => $settings_url,
+                'ui_version' => $this->settings_ui_version(),
                 'hide_header' => true,
+                'hide_header_links' => true,
                 'hide_form' => true,
                 'hide_additional_blocks' => true,
                 'hide_save_button' => true,

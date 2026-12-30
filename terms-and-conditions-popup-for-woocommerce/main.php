@@ -48,6 +48,7 @@ class BeRocket_terms_cond_popup extends BeRocket_Framework {
             'key'         => '',
             'name'        => '',
             'plugin_name' => 'terms_cond_popup',
+            'has_premium' => false,
             'full_name'   => 'WooCommerce Terms and Conditions Popup',
             'norm_name'   => 'Terms and Conditions',
             'price'       => '',
@@ -81,8 +82,17 @@ class BeRocket_terms_cond_popup extends BeRocket_Framework {
         $this->values = array(
             'settings_name' => 'br-terms_cond_popup-options',
             'option_page'   => 'br-terms_cond_popup',
+            'ui_version'     => 2,
+            'show_plugin_recommendations' => true,
             'premium_slug'  => 'woocommerce-terms-and-conditions-popup',
             'free_slug'     => 'terms-and-conditions-popup-for-woocommerce',
+            'ui_addons'     => array(
+                'terms_pages'          => array( 'icon' => 'media-document', 'description' => __( 'Choose which Terms and Conditions page shoppers see at checkout.', 'terms-and-conditions-popup-for-woocommerce' ) ),
+                'policy_pages'         => array( 'icon' => 'shield-alt', 'description' => __( 'Choose which Privacy Policy page shoppers see at checkout.', 'terms-and-conditions-popup-for-woocommerce' ) ),
+                'concat_content'       => array( 'icon' => 'welcome-widgets-menus', 'description' => __( 'Show the Terms and Conditions and Privacy Policy in a single popup.', 'terms-and-conditions-popup-for-woocommerce' ) ),
+                'show_popup_variants'  => array( 'icon' => 'visibility', 'description' => __( 'Open the Terms and Conditions popup automatically at checkout.', 'terms-and-conditions-popup-for-woocommerce' ) ),
+                'deprecated_old_popup' => array( 'icon' => 'backup', 'description' => __( 'Use the legacy Terms and Conditions popup for existing setups.', 'terms-and-conditions-popup-for-woocommerce' ) ),
+            ),
             'hpos_comp'     => true
         );
         $this->feature_list = array();
@@ -94,6 +104,8 @@ class BeRocket_terms_cond_popup extends BeRocket_Framework {
         }
         if( $this->check_framework_version() ) {
             if ( $this->init_validation() ) {
+                add_filter( 'brfr_get_option_terms_cond_popup', array( $this, 'normalize_close_timer' ) );
+                add_filter( 'brfr_sanitize_option_terms_cond_popup', array( $this, 'normalize_close_timer' ) );
                 $options = $this->get_option();
                 add_filter ( 'BeRocket_updater_menu_order_custom_post', array($this, 'menu_order_custom_post') );
                 add_action( 'wp_enqueue_scripts', array( $this, 'wp_enqueue_scripts' ) );
@@ -169,7 +181,46 @@ class BeRocket_terms_cond_popup extends BeRocket_Framework {
     public function set_styles () {
         parent::set_styles();
     }
+    public function normalize_close_timer( $options ) {
+        if ( isset( $options['timer'] ) && $options['timer'] !== '' &&
+            ( ! is_numeric( $options['timer'] ) || $options['timer'] < 0 ) ) {
+            $options['timer'] = '0';
+        }
+
+        return $options;
+    }
+
+    public static function admin_enqueue_scripts() {
+        $screen = get_current_screen();
+        if ( ! $screen || $screen->id !== 'berocket_page_br-terms_cond_popup' || ! wp_style_is( 'berocket_framework_settings_v2', 'enqueued' ) ) {
+            return;
+        }
+
+        wp_enqueue_style(
+            'berocket_terms_settings_v2',
+            plugins_url( 'assets/css/terms-settings-v2.css', __FILE__ ),
+            array( 'berocket_framework_settings_v2' ),
+            BeRocket_terms_cond_popup_version
+        );
+    }
+
     public function admin_settings( $tabs_info = array(), $data = array() ) {
+        /* Translators: %s is an example of two CSS class names separated by a space. */
+        $button_class_hint = esc_html__( 'Separate CSS class names with spaces, e.g. %s.', 'terms-and-conditions-popup-for-woocommerce' );
+
+        $page_links = array();
+        foreach ( array( 'br_terms_cond_page' => 'file-text-o', 'br_policy_cond_page' => 'shield' ) as $post_type => $icon ) {
+            $type = get_post_type_object( $post_type );
+            if ( ! $type || ! $type->show_ui || ! current_user_can( $type->cap->edit_posts ) ) {
+                continue;
+            }
+            $page_links[ $post_type ] = array(
+                'icon' => $icon,
+                'name' => esc_html( $type->labels->menu_name ),
+                'link' => esc_url( admin_url( 'edit.php?post_type=' . $post_type ) ),
+            );
+        }
+
         parent::admin_settings(
             array(
                 'General' => array(
@@ -187,11 +238,7 @@ class BeRocket_terms_cond_popup extends BeRocket_Framework {
                 'Addons' => array(
                     'icon' => 'plus'
                 ),
-                'License' => array(
-                    'icon' => 'unlock-alt',
-                    'link' => admin_url( 'admin.php?page=berocket_account' )
-                ),
-            ),
+            ) + $page_links,
             array(
             'General' => array(
                 'agree_button' => array(
@@ -211,12 +258,14 @@ class BeRocket_terms_cond_popup extends BeRocket_Framework {
                     "type"      => "text",
                     "name"      => "popup_width",
                     "value"     => '1',
+                    'label_for' => esc_html__( 'px', 'terms-and-conditions-popup-for-woocommerce' ),
                 ),
                 'popup_height' => array(
                     "label"     => __('Popup Height', 'terms-and-conditions-popup-for-woocommerce'),
                     "type"      => "text",
                     "name"      => "popup_height",
                     "value"     => '1',
+                    'label_for' => esc_html__( 'px', 'terms-and-conditions-popup-for-woocommerce' ),
                 ),
                 'document_view' => array(
                     'label'   => __('Document View', 'terms-and-conditions-popup-for-woocommerce'),
@@ -239,22 +288,29 @@ class BeRocket_terms_cond_popup extends BeRocket_Framework {
                     ),
                 ),
                 'timer' => array(
-                    "label"     => __('Timer', 'terms-and-conditions-popup-for-woocommerce'),
-                    "type"      => "number",
-                    "name"      => "timer",
-                    "value"     => '1',
+                    'label'     => '<span id="br-terms-close-timer-label">' . esc_html__( 'Timer', 'terms-and-conditions-popup-for-woocommerce' ) . '</span>'
+                        . '<p id="br-terms-close-timer-description" class="br-settings-v2-description">'
+                        . esc_html__( 'How long shoppers must wait before they can close the popup. Enter 0 to turn off the delay.', 'terms-and-conditions-popup-for-woocommerce' )
+                        . '</p>',
+                    'type'      => 'number',
+                    'name'      => 'timer',
+                    'value'     => '1',
+                    'extra'     => 'min="0" aria-labelledby="br-terms-close-timer-label" aria-describedby="br-terms-close-timer-description"',
+                    'label_for' => esc_html__( 'seconds', 'terms-and-conditions-popup-for-woocommerce' ),
                 ),
                 'agree_class' => array(
                     "label"     => __('Classes for agree button', 'terms-and-conditions-popup-for-woocommerce'),
                     "type"      => "text",
                     "name"      => "agree_class",
                     "value"     => '1',
+                    'label_for' => sprintf( $button_class_hint, '<code>button agree-button</code>' ),
                 ),
                 'decline_class' => array(
                     "label"     => __('Classes for decline button', 'terms-and-conditions-popup-for-woocommerce'),
                     "type"      => "text",
                     "name"      => "decline_class",
                     "value"     => '1',
+                    'label_for' => sprintf( $button_class_hint, '<code>button decline-button</code>' ),
                 ),
                 'shortcode' => array(
                     "label"     => "",

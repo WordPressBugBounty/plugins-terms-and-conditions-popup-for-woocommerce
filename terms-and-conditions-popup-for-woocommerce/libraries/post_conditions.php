@@ -116,10 +116,15 @@ class BeRocket_conditions_terms_cond_popup extends BeRocket_conditions {
         $def_options = array('zone_id' => '');
         $options = array_merge($def_options, $options);
         $html = static::supcondition($name, $options);
-        $html .= '<select name="' . $name . '[zone_id]">';
-        $shipping_zone = WC_Shipping_Zones::get_zones();
-        foreach ( $shipping_zone as $shipping ) {
-            $html .= "<option " . ($options['zone_id'] == $shipping['id'] ? ' selected' : '') . " value='".$shipping['id']."'>".$shipping['zone_name']."</option>";
+        $html .= '<select ' . ( empty( $options['is_example'] ) ? 'name' : 'data-name' ) . '="' . esc_attr( $name . '[zone_id]' ) . '">';
+        $shipping_zones = WC_Shipping_Zones::get_zones();
+        $placeholder = empty( $shipping_zones )
+            ? esc_html__( '-- No Shipping Zones --', 'terms-and-conditions-popup-for-woocommerce' )
+            : esc_html__( '-- Select a shipping zone --', 'terms-and-conditions-popup-for-woocommerce' );
+        $html .= '<option value="">' . $placeholder . '</option>';
+        foreach ( $shipping_zones as $shipping ) {
+            $html .= '<option value="' . esc_attr( $shipping['id'] ) . '"' .
+                selected( $options['zone_id'], $shipping['id'], false ) . '>' . esc_html( $shipping['zone_name'] ) . '</option>';
         }
         $html .= '</select>';
         return $html;
@@ -127,6 +132,9 @@ class BeRocket_conditions_terms_cond_popup extends BeRocket_conditions {
     public static function check_condition_shipping_zone($show, $condition, $additional) {
         $def_options = array('zone_id' => '');
         $condition = array_merge($def_options, $condition);
+        if ( $condition['zone_id'] === '' ) {
+            return false;
+        }
         $cart_shipping = WC()->cart->get_shipping_packages();
         $cart_shipping = $cart_shipping[0];
         $shipping_zone = WC_Shipping_Zones::get_zone_matching_package($cart_shipping);

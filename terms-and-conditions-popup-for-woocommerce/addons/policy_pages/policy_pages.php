@@ -15,15 +15,8 @@ class BeRocket_policy_pages_addon extends BeRocket_framework_addon_lib {
         return array_merge($data, array(
             'addon_name'    => __('Policy Pages', 'terms-and-conditions-popup-for-woocommerce'),
             'image'         => plugins_url('/policy.png', __FILE__),
-            'tooltip'       => __('Replace Privacy Policy Page with other page using Conditions by:
-            <ol style="text-align:left;">
-                <li>User Role</li>
-                <li>User Status</li>
-                <li>Shipping Zone</li>
-                <li>Customer Country</li>
-                <li>Day of the Week</li>
-                <li>Products in Cart</li>
-            </ol>', 'terms-and-conditions-popup-for-woocommerce')
+            'tooltip'       => esc_html__( 'Choose an existing page for each rule. Match by user role, customer status, shipping zone, country detected from the shopper’s IP address, day of the week, or products in the cart.', 'terms-and-conditions-popup-for-woocommerce' )
+                . '<br><br>' . esc_html__( 'The first matching rule determines which page is shown. If no rule matches, checkout uses the default page.', 'terms-and-conditions-popup-for-woocommerce' )
         ));
     }
 }

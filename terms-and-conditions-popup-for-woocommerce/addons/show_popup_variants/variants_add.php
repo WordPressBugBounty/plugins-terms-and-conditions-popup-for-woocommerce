@@ -18,10 +18,13 @@ class BeRocket_terms_cond_add_open_popup_variants_settings extends BeRocket_plug
         add_filter('brfr_'.$this->plugin_name.'_addon_popup_open', array($this, 'addon_popup_open_section'));
     }
     function settings_page($data) {
+        $plugin = BeRocket_terms_cond_popup::getInstance();
+        $is_settings_v2 = is_callable( array( $plugin, 'settings_ui_version' ) ) && $plugin->settings_ui_version() === 2;
         $data['Advanced'] = array_merge($data['Advanced'], 
             array(
                 'popup_open_start_section' => array(
                     'section'   => 'addon_popup_open',
+                    'tr_class'  => $is_settings_v2 ? 'br-settings-v2-section-title' : '',
                     'label'     => ''
                 ),
                 'popup_open_page_load' => array(

@@ -7,7 +7,7 @@ class BeRocket_terms_POPUPfilter_concat_content_addon extends BeRocket_framework
         $data = parent::get_addon_data();
         return array_merge($data, array(
             'addon_name'    => __('Concat Content', 'terms-and-conditions-popup-for-woocommerce'),
-            'tooltip'       => __('Use one popup for both "Terms and Conditions" and "Privacy Policy".<br>Text of both popup will be in one popup one after other', 'terms-and-conditions-popup-for-woocommerce'),
+            'tooltip'       => esc_html__( 'When both pages have content, the popup shows the Terms and Conditions first, followed by the Privacy Policy. In the classic checkout, either document link opens the combined popup.', 'terms-and-conditions-popup-for-woocommerce' ),
             'image'         => plugins_url( '/concat-content.png', __FILE__ )
         ));
     }
